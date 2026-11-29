@@ -1,0 +1,23 @@
+# Built binaries: GitHub Actions builds these from source and attaches them to
+# the release instead of storing them in git.
+/nulldpi
+/nulldpi.exe
+/dist/
+*.exe
+
+# Agent workspace
+.freebuff/
+.freebuff
+
+# Compiled artefacts anywhere in the tree (upstream ships a few prebuilt
+# Windows libraries; they are rebuilt from source when needed).
+*.a
+*.o
+*.so
+*.so.*
+*.dll
+*.lib
+*.dylib
+
+# Runtime output
+*.log
