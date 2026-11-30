@@ -287,7 +287,7 @@ func watchParent(pid int, stop context.CancelFunc) {
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	for range ticker.C {
-		if err := syscall.Kill(pid, 0); err != nil {
+		if !processAlive(pid) {
 			stop()
 			return
 		}
