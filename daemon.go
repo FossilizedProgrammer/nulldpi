@@ -211,6 +211,7 @@ func cmdServe(args []string) error {
 	strategy := fs.String("strategy", cfg.Strategy, "desync strategy")
 	doh := fs.String("doh", strings.Join(cfg.DoH, ","), "DoH endpoints")
 	timeout := fs.Int("timeout", cfg.TimeoutSec, "timeout seconds")
+	parentPid := fs.Int("parent-pid", 0, "exit when this process disappears (0 = no watch)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -223,7 +224,7 @@ func cmdServe(args []string) error {
 		return fmt.Errorf("strategy %q needs root or CAP_NET_RAW", *strategy)
 	}
 	fake := fakeOptions{TTL: *fakeTTL, MD5: *fakeMD5, SNI: strings.TrimSpace(*fakeSNI)}
-	resolver := NewResolver(splitList(*doh), time.Duration(*timeout)*time.Second)
+	resolver := NewResolver(splitList(*doh), time.Duration(*timeout)*time.Second, st)
 
 	user, pass, err := splitSocksAuth(*socksAuth)
 	if err != nil {
@@ -253,13 +254,17 @@ func cmdServe(args []string) error {
 
 	fmt.Printf("nulldpi proxy listening on http://%s and socks5://%s, strategy=%s\n", p.Addr(), socks.Addr(), st.Raw)
 	go func() {
-		if err := socks.Serve(); err != nil {
+		// A shutdown closes the listener under the server; that is not a fault.
+		if err := socks.Serve(); err != nil && !errors.Is(err, net.ErrClosed) {
 			fmt.Fprintln(os.Stderr, "socks server:", err)
 		}
 	}()
 
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
+	if *parentPid > 0 {
+		go watchParent(*parentPid, cancel)
+	}
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, c2 := context.WithTimeout(context.Background(), 3*time.Second)
@@ -273,6 +278,20 @@ func cmdServe(args []string) error {
 		return nil
 	}
 	return err
+}
+
+// watchParent shuts the proxy down when the process that spawned it dies, so a
+// crashed embedder never leaves an orphan holding the listening ports. The
+// caller passes its own pid; signal 0 only asks the kernel whether it exists.
+func watchParent(pid int, stop context.CancelFunc) {
+	ticker := time.NewTicker(2 * time.Second)
+	defer ticker.Stop()
+	for range ticker.C {
+		if err := syscall.Kill(pid, 0); err != nil {
+			stop()
+			return
+		}
+	}
 }
 
 func startDaemon(cfg Config) error {

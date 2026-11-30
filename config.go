@@ -38,12 +38,20 @@ var httpModNames = map[string]bool{"dcsmix": true}
 
 func defaultConfig() Config {
 	return Config{
-		Mode:       modeProxy,
-		Strategy:   "none",
-		Port:       8844,
-		SocksPort:  8845,
-		FakeTTL:    4,
-		DoH:        []string{"https://1.1.1.1/dns-query", "https://1.0.0.1/dns-query"},
+		Mode:      modeProxy,
+		Strategy:  "none",
+		Port:      8844,
+		SocksPort: 8845,
+		FakeTTL:   4,
+		// OpenDNS first: Iranian filtering MITMs the well-known resolvers
+		// (Cloudflare, Mullvad, Quad9, NextDNS) but leaves 146.112.41.2 alone.
+		DoH: []string{
+			"https://doh.opendns.com/dns-query#146.112.41.2",
+			"https://cloudflare-dns.com/dns-query#104.16.248.249",
+			"https://dns.mullvad.net/dns-query#194.242.2.2",
+			"https://doh.opendns.com/dns-query#146.112.41.3",
+			"https://1.1.1.1/dns-query",
+		},
 		TimeoutSec: 10,
 	}
 }

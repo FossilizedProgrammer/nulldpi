@@ -5,7 +5,7 @@ import (
 	"os"
 )
 
-const version = "0.3.0"
+const version = "0.4.0"
 
 func usage() {
 	fmt.Fprintf(os.Stderr, `nulldpi %s - local DPI-bypass proxy for Linux (no root by default)

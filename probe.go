@@ -22,7 +22,7 @@ var allTargets = []Target{
 	{Name: "youtube", URL: "https://www.youtube.com/", Host: "www.youtube.com"},
 	{Name: "facebook", URL: "https://www.facebook.com/", Host: "www.facebook.com"},
 	{Name: "whatsapp", URL: "https://web.whatsapp.com/", Host: "web.whatsapp.com"},
-	{Name: "telegram", URL: "https://web.telegram.org/", Host: "web.telegram.org"},
+	{Name: "reddit", URL: "https://www.reddit.com/", Host: "www.reddit.com"},
 	{Name: "instagram", URL: "https://www.instagram.com/", Host: "www.instagram.com"},
 	{Name: "x", URL: "https://x.com/", Host: "x.com"},
 }
@@ -30,7 +30,7 @@ var allTargets = []Target{
 func selectTargets(list string) ([]Target, error) {
 	list = strings.TrimSpace(strings.ToLower(list))
 	if list == "" || list == "blocked" || list == "default" {
-		return allTargets[:4], nil
+		return allTargets[:5], nil
 	}
 	if list == "all" {
 		return allTargets, nil
@@ -50,7 +50,7 @@ func selectTargets(list string) ([]Target, error) {
 			}
 		}
 		if !found {
-			return nil, fmt.Errorf("unknown target %q (available: youtube, facebook, whatsapp, telegram, instagram, x, all)", name)
+			return nil, fmt.Errorf("unknown target %q (available: youtube, facebook, whatsapp, reddit, instagram, x, all)", name)
 		}
 	}
 	if len(out) == 0 {
@@ -165,8 +165,10 @@ func cmdTest(args []string) error {
 	if err != nil {
 		return err
 	}
+	var st Strategy
 	if *strategy != "" {
-		st, ok := ParseStrategy(*strategy)
+		var ok bool
+		st, ok = ParseStrategy(*strategy)
 		if !ok {
 			return fmt.Errorf("unknown strategy %q", *strategy)
 		}
@@ -174,7 +176,7 @@ func cmdTest(args []string) error {
 			return fmt.Errorf("strategy %q needs root or CAP_NET_RAW; re-run with sudo", *strategy)
 		}
 	}
-	resolver := NewResolver(cfg.DoH, time.Duration(*timeout)*time.Second)
+	resolver := NewResolver(cfg.DoH, time.Duration(*timeout)*time.Second, st)
 
 	proxyAddr := ""
 	var temp *Proxy

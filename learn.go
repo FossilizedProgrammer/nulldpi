@@ -202,7 +202,7 @@ func cmdLearn(args []string) error {
 // learnTargets probes every candidate for every target and remembers the first
 // one that delivers a real page body, not just a status line.
 func learnTargets(cfg Config, targets []Target, timeout time.Duration) error {
-	resolver := NewResolver(cfg.DoH, timeout)
+	resolver := NewResolver(cfg.DoH, timeout, Strategy{})
 	mem := defaultMemory()
 	candidates := strategyCandidates()
 
