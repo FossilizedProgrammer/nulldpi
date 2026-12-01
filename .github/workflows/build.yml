@@ -20,7 +20,7 @@ jobs:
           go-version-file: go.mod
       - name: gofmt
         run: |
-          unformatted="$(gofmt -l *.go)"
+          unformatted="$(gofmt -l cli desktop internal)"
           if [ -n "$unformatted" ]; then
             echo "these files need gofmt: $unformatted"
             exit 1
@@ -51,7 +51,7 @@ jobs:
           NAME: nulldpi-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
         run: |
           mkdir -p dist
-          go build -trimpath -ldflags "-s -w" -o "dist/$NAME" .
+          go build -trimpath -ldflags "-s -w" -o "dist/$NAME" ./cli
           ls -l dist
       - uses: actions/upload-artifact@v4
         with:

@@ -21,3 +21,14 @@
 
 # Runtime output
 *.log
+
+# The Android app ships hev-socks5-tunnel prebuilt; there is no source for it here.
+!/android/app/src/main/jniLibs/arm64-v8a/libc2tun.so
+!/android/app/src/main/jniLibs/armeabi-v7a/libc2tun.so
+
+# Android build output
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/.idea/
