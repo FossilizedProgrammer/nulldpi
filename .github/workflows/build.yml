@@ -63,15 +63,96 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # The Android APKs and the desktop window are only worth the build minutes on
+  # a release, or when someone asks for them by hand.
+  android:
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Android NDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: build the core for Android
+        run: NULLDPI_SRC="$PWD/cli" ./android/tools/nulldpi/build-android.sh
+      - name: build the APKs
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: collect the APKs
+        run: |
+          mkdir -p dist
+          for apk in android/app/build/outputs/apk/release/*.apk; do
+            abi="$(basename "$apk" .apk)"
+            abi="${abi#app-}"
+            abi="${abi%-release}"
+            cp "$apk" "dist/nulldpi-android-$abi.apk"
+          done
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nulldpi-android
+          path: dist/*
+          if-no-files-found: error
+
+  desktop-linux:
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: GUI and cross-compiler headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev gcc-mingw-w64-x86-64
+      - run: ./build-desktop.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nulldpi-desktop-linux-amd64
+          path: dist/desktop/*
+          if-no-files-found: error
+
+  desktop-macos:
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: build
+        run: |
+          mkdir -p dist
+          arch="$(uname -m)"
+          [ "$arch" = "x86_64" ] && arch=amd64
+          go build -trimpath -ldflags "-s -w" -o "dist/nulldpi-desktop-darwin-$arch" ./desktop
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nulldpi-desktop-darwin
+          path: dist/*
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [test, build]
+    needs: [test, build, android, desktop-linux, desktop-macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - run: ls -l dist
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
