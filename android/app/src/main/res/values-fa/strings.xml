@@ -119,6 +119,7 @@
     <string name="about_title">درباره</string>
     <string name="about_core">هسته: ffvpn (Go) · خروجی رایگان</string>
     <string name="about_version">نسخه %1$s (%2$d)</string>
+    <string name="about_page">صفحهٔ پروژه در گیت‌هاب</string>
     <string name="free_tier">رایگان</string>
 
     <string name="selection_copy">کپی</string>

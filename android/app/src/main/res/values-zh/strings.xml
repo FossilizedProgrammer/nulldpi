@@ -119,6 +119,7 @@
     <string name="about_title">关于</string>
     <string name="about_core">内核：ffvpn (Go) · 免费出口</string>
     <string name="about_version">版本 %1$s (%2$d)</string>
+    <string name="about_page">打开项目页面</string>
     <string name="free_tier">免费套餐</string>
 
     <string name="selection_copy">复制</string>

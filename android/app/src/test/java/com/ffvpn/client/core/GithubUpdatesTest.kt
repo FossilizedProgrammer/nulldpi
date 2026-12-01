@@ -61,217 +61,112 @@ class GithubUpdatesTest {
     }
 
     @Test
-    fun rollingLatestPrereleaseAcceptsUploadedNonemptyApk() {
-        assertEquals(listOf(GithubUpdates.Release("1.10.0", "latest")), candidates(release()))
-    }
-
-    @Test
-    fun rollingLatestIgnoresAssetsThatAreNotUploaded() {
-        val assets = listOf("new", "starter", "uploading", "Uploaded", "").map { asset(state = it) }
-        assertTrue(candidates(release(assets = assets)).isEmpty())
-    }
-
-    @Test
-    fun rollingLatestIgnoresZeroAndNegativeSizeAssets() {
-        assertTrue(candidates(release(assets = listOf(asset(size = 0), asset(size = -1)))).isEmpty())
-    }
-
-    @Test
-    fun rollingLatestFiltersBadAssetsWithoutDiscardingValidAsset() {
-        val assets = listOf(
-            asset(state = "starter"),
-            asset(size = 0),
-            asset(name = "NiloofarVPN-1.10.0-armeabi-v7a.apk"),
-            asset(name = "other.apk"),
-            asset(size = 1)
-        )
-        assertEquals(
-            listOf(GithubUpdates.Release("1.10.0", "latest")),
-            candidates(release(assets = assets))
-        )
-    }
-
-    @Test
-    fun exactArmAbiAssetsAreAcceptedForSupportedAbi() {
-        listOf("arm64-v8a", "armeabi-v7a").forEach { abi ->
+    fun releaseTagsWithAndWithoutVAreAccepted() {
+        listOf("1.10.0" to "1.10.0", "v1.10.0" to "1.10.0").forEach { (tag, version) ->
             assertEquals(
-                listOf(GithubUpdates.Release("1.10.0", "latest")),
-                candidates(release(assets = listOf(asset(name = "NiloofarVPN-1.10.0-$abi.apk"))), supportedAbis = listOf(abi))
-            )
-        }
-    }
-
-    @Test
-    fun universalAssetsAreAcceptedForEitherArmAbi() {
-        listOf("arm64-v8a", "armeabi-v7a").forEach { abi ->
-            assertEquals(
-                listOf(GithubUpdates.Release("1.10.0", "latest")),
-                candidates(release(assets = listOf(asset(name = "NiloofarVPN-1.10.0-universal.apk"))), supportedAbis = listOf(abi))
-            )
-        }
-    }
-
-    @Test
-    fun stableTagsWithAndWithoutVAcceptMatchingAssetVersion() {
-        listOf("1.10.0", "v1.10.0").forEach { tag ->
-            assertEquals(
-                listOf(GithubUpdates.Release("1.10.0", tag)),
+                listOf(GithubUpdates.Release(version, tag)),
                 candidates(release(tag = tag, prerelease = false))
             )
         }
     }
 
     @Test
-    fun stableTagsWithAndWithoutVRejectMismatchedAssetVersion() {
-        listOf("1.9.0", "v1.9.0").forEach { tag ->
-            assertTrue(candidates(release(tag = tag, prerelease = false)).isEmpty())
-        }
-    }
-
-    @Test
-    fun draftsAndUnrelatedPrereleasesAreIgnored() {
+    fun draftsAndPrereleasesAreIgnored() {
         assertTrue(
             candidates(
-                release(draft = true),
                 release(tag = "v1.10.0", prerelease = false, draft = true),
-                release(tag = "v1.10.0", prerelease = true),
-                release(tag = "1.10.0", prerelease = true),
-                release(tag = "nightly", prerelease = true),
-                release(tag = "v1.10.0-beta", prerelease = true)
+                release(tag = "v1.11.0", prerelease = true),
+                release(tag = "1.12.0", prerelease = true)
             ).isEmpty()
         )
     }
 
     @Test
-    fun unrelatedStableTagsAreIgnored() {
-        listOf("nightly", "release-1.10.0", "V1.10.0", "v1.10", "v1.10.0.1").forEach { tag ->
-            assertTrue(tag, candidates(release(tag = tag, prerelease = false)).isEmpty())
-        }
-    }
-
-    @Test
-    fun wrongAssetFilenamesAreIgnored() {
+    fun unrelatedTagsAreIgnored() {
         listOf(
-            "niloofarvpn-1.10.0-arm64-v8a.apk",
-            "OtherApp-1.10.0-arm64-v8a.apk",
-            "prefix-NiloofarVPN-1.10.0-arm64-v8a.apk",
-            "NiloofarVPN-v1.10.0-arm64-v8a.apk",
-            "NiloofarVPN-1.10-arm64-v8a.apk",
-            "NiloofarVPN-1.10.0-beta-arm64-v8a.apk",
-            "NiloofarVPN-1.10.0-arm64-v8a.apk.asc",
-            "NiloofarVPN-1.10.0-arm64-v8a.APK",
-            "NiloofarVPN-1.10.0-x86.apk",
-            "NiloofarVPN-1.10.0-x86_64.apk",
-            "NiloofarVPN-1.10.0.apk"
-        ).forEach { name ->
-            assertTrue(name, candidates(release(assets = listOf(asset(name = name)))).isEmpty())
-        }
-    }
-
-    @Test
-    fun unsupportedArmAbiAssetsAreIgnored() {
-        assertTrue(candidates(release(), supportedAbis = listOf("armeabi-v7a")).isEmpty())
-        assertTrue(
-            candidates(release(assets = listOf(asset(name = "NiloofarVPN-1.10.0-armeabi-v7a.apk")))).isEmpty()
-        )
-    }
-
-    @Test
-    fun universalAndArmAssetsDoNotMatchX86OrUnknownDevices() {
-        val assets = listOf(
-            asset(),
-            asset(name = "NiloofarVPN-1.10.0-armeabi-v7a.apk"),
-            asset(name = "NiloofarVPN-1.10.0-universal.apk"),
-            asset(name = "NiloofarVPN-1.10.0-x86.apk"),
-            asset(name = "NiloofarVPN-1.10.0-x86_64.apk")
-        )
-        listOf(listOf("x86"), listOf("x86_64"), listOf("x86_64", "x86"), listOf("riscv64"), emptyList())
-            .forEach { abis ->
-                assertTrue(abis.toString(), candidates(release(assets = assets), supportedAbis = abis).isEmpty())
-            }
-    }
-
-    @Test
-    fun emptyReleaseAndAssetListsHaveNoCandidates() {
-        assertTrue(candidates().isEmpty())
-        assertTrue(candidates(release(assets = emptyList())).isEmpty())
-    }
-
-    @Test
-    fun missingAssetsOrRequiredAssetMetadataThrows() {
-        expectFailure<JSONException> {
-            candidates(release().apply { remove("assets") })
-        }
-        listOf("name", "state", "size").forEach { field ->
-            expectFailure<JSONException> {
-                candidates(release(assets = listOf(asset().apply { remove(field) })))
-            }
-        }
-    }
-
-    @Test
-    fun maliciousTagsCannotProduceAnUntrustedReleasePage() {
-        val maliciousTags = listOf(
-            "https://evil.example/download",
-            "//evil.example/download",
-            "../../../../evil",
-            "latest/../../../../evil",
-            "v1.10.0/../../../../evil",
-            "v1.10.0%2f..%2f..",
-            "v1.10.0?redirect=https://evil.example",
-            "v1.10.0#https://evil.example"
-        )
-        maliciousTags.forEach { tag ->
+            "nightly",
+            "latest",
+            "release-1.10.0",
+            "V1.10.0",
+            "v1.10",
+            "v1.10.0.1",
+            "v1.10.0-beta"
+        ).forEach { tag ->
             assertTrue(tag, candidates(release(tag = tag, prerelease = false)).isEmpty())
         }
-        val trustedPage = "https://github.com/FossilizedProgrammer/niloofar_vpn/releases/tag/v1.10.0"
-        val accepted = candidates(
-            release(tag = "v1.10.0", prerelease = false).put("html_url", "https://evil.example/download")
+    }
+
+    @Test
+    fun everyStableReleaseIsReturned() {
+        assertEquals(
+            listOf(
+                GithubUpdates.Release("1.11.0", "v1.11.0"),
+                GithubUpdates.Release("1.10.0", "1.10.0")
+            ),
+            candidates(
+                release(tag = "v1.11.0", prerelease = false),
+                release(tag = "1.10.0", prerelease = false)
+            )
         )
-        assertEquals(listOf(GithubUpdates.Release("1.10.0", "v1.10.0")), accepted)
-        assertEquals(trustedPage, accepted.single().page)
+    }
+
+    @Test
+    fun emptyReleaseListHasNoCandidates() {
+        assertTrue(candidates().isEmpty())
+    }
+
+    @Test
+    fun releasePageIsBuiltFromTheProjectRepository() {
+        val accepted = candidates(
+            release(tag = "v1.10.0", prerelease = false)
+                .put("html_url", "https://evil.example/download")
+        )
+        assertEquals(
+            listOf(GithubUpdates.Release("1.10.0", "v1.10.0")),
+            accepted
+        )
+        assertEquals(
+            "https://github.com/FossilizedProgrammer/nulldpi/releases/tag/v1.10.0",
+            accepted.single().page
+        )
+        assertTrue(GithubUpdates.REPO_PAGE.endsWith("/FossilizedProgrammer/nulldpi"))
+        assertEquals("${GithubUpdates.REPO_PAGE}/releases", GithubUpdates.RELEASES_PAGE)
     }
 
     @Test
     fun malformedJsonThrowsInsteadOfReturningSuccessfulEmptyResult() {
         listOf("", "not JSON", "[{", "{}", "null", "[null]", "[1]").forEach { json ->
             expectFailure<JSONException> {
-                GithubUpdates.candidates(json, listOf("arm64-v8a"))
+                GithubUpdates.candidates(json)
             }
         }
     }
 
     @Test
-    fun overflowingAssetVersionThrowsInsteadOfBecomingCandidate() {
-        expectFailure<NumberFormatException> {
-            candidates(release(assets = listOf(asset(name = "NiloofarVPN-9223372036854775808.0.0-arm64-v8a.apk"))))
+    fun missingTagNameThrows() {
+        expectFailure<JSONException> {
+            candidates(release().apply { remove("tag_name") })
         }
     }
 
-    private fun candidates(
-        vararg releases: JSONObject,
-        supportedAbis: List<String> = listOf("arm64-v8a")
-    ): List<GithubUpdates.Release> = GithubUpdates.candidates(JSONArray(releases.toList()).toString(), supportedAbis)
+    @Test
+    fun overflowingReleaseVersionThrowsInsteadOfBecomingCandidate() {
+        expectFailure<NumberFormatException> {
+            candidates(release(tag = "v9223372036854775808.0.0", prerelease = false))
+        }
+    }
+
+    private fun candidates(vararg releases: JSONObject): List<GithubUpdates.Release> =
+        GithubUpdates.candidates(JSONArray(releases.toList()).toString())
 
     private fun release(
-        tag: String = "latest",
-        prerelease: Boolean = true,
-        draft: Boolean = false,
-        assets: List<JSONObject> = listOf(asset())
+        tag: String = "v1.10.0",
+        prerelease: Boolean = false,
+        draft: Boolean = false
     ): JSONObject = JSONObject()
         .put("tag_name", tag)
         .put("prerelease", prerelease)
         .put("draft", draft)
-        .put("assets", JSONArray(assets))
-
-    private fun asset(
-        name: String = "NiloofarVPN-1.10.0-arm64-v8a.apk",
-        state: String = "uploaded",
-        size: Long = 1024
-    ): JSONObject = JSONObject()
-        .put("name", name)
-        .put("state", state)
-        .put("size", size)
 
     private inline fun <reified T : Throwable> expectFailure(block: () -> Unit) {
         try {

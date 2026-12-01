@@ -1,6 +1,5 @@
 package com.nulldpi.client.core
 
-import android.os.Build
 import com.nulldpi.client.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,9 +16,11 @@ import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
 
 object GithubUpdates {
-    const val RELEASES_PAGE = "https://github.com/FossilizedProgrammer/niloofar_vpn/releases"
-    private const val API = "https://api.github.com/repos/FossilizedProgrammer/niloofar_vpn/releases"
-    private val apkName = Regex("""NiloofarVPN-(\d+\.\d+\.\d+)-(armeabi-v7a|arm64-v8a|universal)\.apk""")
+    /** The project this build belongs to; About and the update check both use it. */
+    const val REPO_PAGE = "https://github.com/FossilizedProgrammer/nulldpi"
+    const val RELEASES_PAGE = "$REPO_PAGE/releases"
+    private const val API = "https://api.github.com/repos/FossilizedProgrammer/nulldpi/releases"
+    private val versionTag = Regex("""v?\d+\.\d+\.\d+""")
 
     private val autoChecked = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -69,16 +70,14 @@ object GithubUpdates {
                 }
                 val json = connection.inputStream.bufferedReader().use { it.readText() }
                 ensureActive()
-                candidates(json, Build.SUPPORTED_ABIS.toList()).forEach { release ->
+                candidates(json).forEach { release ->
                     val previous = newest
-                    if (previous == null || compareVersions(release.version, previous.version) > 0 ||
-                        (compareVersions(release.version, previous.version) == 0 && previous.tag == "latest")
-                    ) {
+                    if (previous == null || compareVersions(release.version, previous.version) > 0) {
                         newest = release
                     }
                 }
                 if (connection.getHeaderField("Link")?.contains("rel=\"next\"") != true) {
-                    return@withContext newest ?: throw IOException("No compatible versioned APK release")
+                    return@withContext newest ?: throw IOException("No versioned release found")
                 }
             } finally {
                 connection.disconnect()
@@ -87,27 +86,18 @@ object GithubUpdates {
         throw IOException("Incomplete GitHub release list")
     }
 
-    internal fun candidates(json: String, supportedAbis: List<String>): List<Release> {
+    /** Every stable, version-numbered release; a draft or a pre-release is skipped. */
+    internal fun candidates(json: String): List<Release> {
         val releases = JSONArray(json)
         val result = mutableListOf<Release>()
         for (index in 0 until releases.length()) {
             val release = releases.getJSONObject(index)
             val tag = release.getString("tag_name")
-            if (release.getBoolean("draft")) continue
-            if (tag != "latest" && (release.getBoolean("prerelease") ||
-                    !Regex("""v?\d+\.\d+\.\d+""").matches(tag))) continue
-            val assets = release.getJSONArray("assets")
-            for (assetIndex in 0 until assets.length()) {
-                val asset = assets.getJSONObject(assetIndex)
-                if (asset.getString("state") != "uploaded" || asset.getLong("size") <= 0) continue
-                val match = apkName.matchEntire(asset.getString("name")) ?: continue
-                val (version, abi) = match.destructured
-                val compatible = abi in supportedAbis || (abi == "universal" &&
-                    supportedAbis.any { it == "arm64-v8a" || it == "armeabi-v7a" })
-                if (!compatible || (tag != "latest" && tag.removePrefix("v") != version)) continue
-                compareVersions(version, version)
-                result += Release(version, tag)
-            }
+            if (release.getBoolean("draft") || release.getBoolean("prerelease")) continue
+            if (!versionTag.matches(tag)) continue
+            val version = tag.removePrefix("v")
+            compareVersions(version, version)
+            result += Release(version, tag)
         }
         return result
     }

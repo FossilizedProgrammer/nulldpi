@@ -553,6 +553,9 @@ fun SettingsSheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                TextButton(onClick = { openPage(context, GithubUpdates.REPO_PAGE) }) {
+                    Text(stringResource(R.string.about_page))
+                }
                 UpdateCheck()
             }
             }
@@ -619,14 +622,18 @@ private fun UpdateCheck() {
         )
     }
     TextButton(onClick = {
-        val page = if (newer) release!!.page else GithubUpdates.RELEASES_PAGE
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(page)))
-        } catch (_: android.content.ActivityNotFoundException) {
-            Toast.makeText(context, R.string.update_failed, Toast.LENGTH_LONG).show()
-        }
+        openPage(context, if (newer) release!!.page else GithubUpdates.RELEASES_PAGE)
     }) {
         Text(stringResource(R.string.update_get))
+    }
+}
+
+/** Opens a project link, or says so when the device has no browser for it. */
+private fun openPage(context: Context, page: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(page)))
+    } catch (_: android.content.ActivityNotFoundException) {
+        Toast.makeText(context, R.string.update_failed, Toast.LENGTH_LONG).show()
     }
 }
 
