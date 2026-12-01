@@ -207,11 +207,17 @@ func main() {
 	log := func(s string) {
 		mu.Lock()
 		defer mu.Unlock()
-		if out.Text == "" {
-			out.SetText(s)
-		} else {
-			out.SetText(out.Text + "\n" + s)
-		}
+		// out is a Fyne widget; reads and writes must happen on the main
+		// thread. fyne.DoAndWait runs the closure on main (synchronously when
+		// already on main, so this is safe to call from both UI callbacks and
+		// background goroutines).
+		fyne.DoAndWait(func() {
+			if out.Text == "" {
+				out.SetText(s)
+			} else {
+				out.SetText(out.Text + "\n" + s)
+			}
+		})
 	}
 
 	// Commands run in-process against the same code the CLI uses; a busy guard
