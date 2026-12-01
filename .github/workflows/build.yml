@@ -88,7 +88,7 @@ jobs:
           "$sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" >/dev/null
           echo "ANDROID_NDK_HOME=$sdk/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - name: build the core for Android
-        run: NULLDPI_SRC="$PWD/cli" ./android/tools/nulldpi/build-android.sh
+        run: NULLDPI_SRC="$PWD/cli" bash ./android/tools/nulldpi/build-android.sh
       - name: build the APKs
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
