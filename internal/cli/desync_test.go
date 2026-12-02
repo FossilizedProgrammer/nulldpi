@@ -217,7 +217,7 @@ func TestPoisonAnswers(t *testing.T) {
 	}
 }
 
-// Windows has no urgent-data path. An oob step there must not turn into two
+// A platform with no urgent-data path. An oob step there must not turn into two
 // back-to-back writes (which a DPI reads as one handshake): it becomes a split
 // with a gap between the pieces.
 func TestOobDegradesToADelayedSplitWithoutUrgentData(t *testing.T) {

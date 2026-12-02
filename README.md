@@ -248,15 +248,6 @@ export ALL_PROXY=socks5://127.0.0.1:8845
 For a browser or app, set the HTTP proxy manually to `127.0.0.1:8844` or the
 SOCKS5 proxy to `127.0.0.1:8845`. Both share one engine and one strategy.
 
-On Windows `nulldpi start` also switches the **system proxy** (the WinINet
-setting Chrome, Edge, Firefox and friends read) to `127.0.0.1:8844`, so browsers
-work right after Start without any manual setup. Without it the browser resolves
-hostnames with the system DNS on its own, gets the filtered answers and fails
-even though `nulldpi test` shows every site reachable. Loopback and private
-ranges are bypassed, a PAC script is temporarily disabled, and the previous
-settings are written back on `nulldpi stop` (also for a stale switch left by a
-crashed run). Opt out with `--sysproxy=false`.
-
 Example with curl (you can also enable the decoy as root):
 
 ```bash
@@ -351,29 +342,20 @@ Packet mode was not tested in this environment (no root and no NFQUEUE libraries
   network names (like `nas.local`) are not resolved through the proxy. There is an
   exception for `localhost`; use a direct IP for the rest.
 - User-facing utilities (systemd service, PAC, GUI) are not in phase one.
-- On Windows the code compiles and the proxy works, but `oob` (urgent data) and
-  `fake` (raw socket) are unavailable and packet mode is Linux-only. An `oob`
-  step falls back to a split with a 12 ms gap between the pieces — the same
-  segment boundary, without the urgent byte — and the desktop starts with
-  `tlsrec:-1+sni_end` there, since that needs nothing from the socket.
-- The Windows desktop executable is built as a GUI-subsystem program
-  (`-H windowsgui`), so double-clicking it opens only the window, with no console
-  window behind it. Use `nulldpi-windows-amd64.exe` from `./cli` when you want a
-  terminal.
+- The CLI and the desktop app are built for Linux only (`amd64` and `arm64`).
 
 ---
 
 ## 12) Automated builds and releases
 
 The `.github/workflows/build.yml` workflow runs the tests (`gofmt`, `go vet`,
-`go test`) on every push and PR and builds binaries for four targets:
+`go test`) on every push and PR and builds the Linux CLI binaries:
 
 - `nulldpi-linux-amd64`
 - `nulldpi-linux-arm64`
-- `nulldpi-windows-amd64.exe`
-- `nulldpi-darwin-arm64`
 
-Pushing a version tag automatically attaches the same binaries to a GitHub release:
+On a tag it also builds the Linux desktop binary and the Android APKs, and
+attaches all of them to a GitHub release:
 
 ```bash
 git tag v0.4.0
@@ -401,12 +383,11 @@ learn.go       per-host strategy memory and the learn command
 probe.go       test and auto
 packet.go      packet-level mode + nftables
 rawfake.go     decoy packet construction (decoy, TTL, md5, SNI)
-platform_unix.go   raw socket, TTL and OOB for Linux/BSD/macOS
-platform_windows.go Windows version (no OOB and no raw packet)
+platform_linux.go   raw socket, TTL and OOB for Linux
 rawfake_test.go tests for packet/decoy construction and access gating
 probe_test.go  tests for stall detection in test/learn
 desync_test.go tests for the strategy engine and DNS filtering
-.github/workflows/build.yml automated Linux/Windows/macOS builds + release
+.github/workflows/build.yml automated Linux builds + release
 upstream/      packet engine source (for packet mode)
 ```
 

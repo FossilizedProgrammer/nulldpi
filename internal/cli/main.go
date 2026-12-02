@@ -51,9 +51,6 @@ Common options:
   --mode M         proxy (default, no root) | packet (advanced, root)
   --doh URLS       Comma-separated DoH endpoints
   --timeout SEC    Per-request timeout (default 10)
-  --sysproxy       Windows: point the system (browser) proxy at nulldpi on
-                   start and put it back on stop. Default true; disable with
-                   --sysproxy=false
   --dry-run        packet mode: print the nft/engine commands only
 
 Examples:

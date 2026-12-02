@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -180,14 +179,9 @@ func CurrentStrategy() string {
 	return loadConfig().Strategy
 }
 
-// DefaultStrategy is the strategy a fresh desktop session starts with: the one
-// most likely to get through on this platform. Windows has no urgent-data path,
-// so the default oob step degrades there to a delayed split; a record split needs
-// nothing from the socket and is the better first try.
+// DefaultStrategy is the strategy a fresh desktop session starts with: on Linux
+// the urgent byte at the SNI is the one that gets through most often.
 func DefaultStrategy() string {
-	if runtime.GOOS == "windows" {
-		return "tlsrec:-1+sni_end"
-	}
 	return "oob:+sni"
 }
 

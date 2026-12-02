@@ -337,23 +337,20 @@ El modo packet no se probó en este entorno (no había root ni bibliotecas NFQUE
   proxy. Hay una excepción para `localhost`; usa una IP directa para el resto.
 - Las utilidades para el usuario final (servicio systemd, PAC, GUI) no están en la
   primera fase.
-- En Windows el código compila y el proxy funciona, pero `oob` (datos urgentes) y
-  `fake` (socket raw) no están disponibles y el modo packet es solo para Linux.
+- El CLI y la aplicación de escritorio se compilan solo para Linux (`amd64` y `arm64`).
 
 ---
 
 ## 12) Compilaciones y releases automáticos
 
 El flujo `.github/workflows/build.yml` ejecuta las pruebas (`gofmt`, `go vet`,
-`go test`) en cada push y PR y compila binarios para cuatro objetivos:
+`go test`) en cada push y PR y compila los binarios de Linux:
 
 - `nulldpi-linux-amd64`
 - `nulldpi-linux-arm64`
-- `nulldpi-windows-amd64.exe`
-- `nulldpi-darwin-arm64`
 
-Al enviar un tag de versión, los mismos binarios se adjuntan automáticamente a un
-release de GitHub:
+Al enviar un tag de versión también se adjuntan a un release de GitHub el binario
+de escritorio para Linux y los APK de Android:
 
 ```bash
 git tag v0.4.0
@@ -381,12 +378,11 @@ learn.go       memoria de estrategias per-host y comando learn
 probe.go       test y auto
 packet.go      modo a nivel de paquetes + nftables
 rawfake.go     construcción del paquete señuelo (decoy, TTL, md5, SNI)
-platform_unix.go   socket raw, TTL y OOB para Linux/BSD/macOS
-platform_windows.go versión Windows (sin OOB ni paquete raw)
+platform_linux.go  socket raw, TTL y OOB para Linux
 rawfake_test.go pruebas de construcción de paquete/señuelo y control de acceso
 probe_test.go  pruebas de detección de bloqueo en test/learn
 desync_test.go pruebas del motor de estrategias y del filtro DNS
-.github/workflows/build.yml compilaciones automáticas Linux/Windows/macOS + release
+.github/workflows/build.yml compilaciones automáticas Linux + release
 upstream/      código fuente del motor de paquetes (para modo packet)
 ```
 

@@ -278,7 +278,7 @@ func (e posExpr) resolve(n int, info *tlsHello, hostStart int) int {
 // Chunks returns the pieces to write, in send order, and the delay between
 // them. A nil result means "write the payload unchanged".
 // oobAvailable is the platform's urgent-data support as a variable, so a test can
-// exercise the Windows fallback on any host.
+// exercise the split fallback on any host.
 var oobAvailable = oobSupported()
 
 func (s Strategy) Chunks(b []byte) ([]Chunk, time.Duration) {

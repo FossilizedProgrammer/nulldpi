@@ -333,23 +333,20 @@ TCP 80/443 و UDP 443 را به صف ۲۰۰ می‌فرستد و موتور را
   داخلی شبکه (مثل `nas.local`) از طریق پروکسی حل نمی‌شوند. برای `localhost`
   استثنا وجود دارد؛ برای بقیه از IP مستقیم استفاده کنید.
 - ابزارهای بستهٔ کاربردی (systemd service، PAC، GUI) در فاز اول نیستند.
-- روی ویندوز کد کامپایل می‌شود و پروکسی کار می‌کند، ولی `oob` (دادهٔ urgent)
-  و `fake` (سوکت خام) در دسترس نیستند و حالت packet فقط Linux است.
+- برنامهٔ کامندلاین و دسکتاپ فقط برای لینوکس ساخته می‌شوند (`amd64` و `arm64`).
 
 ---
 
 ## ۱۲) بیلد خودکار و ریلیز
 
 گردش‌کار `.github/workflows/build.yml` روی هر push و PR تست‌ها (`gofmt`،
-`go vet`، `go test`) را اجرا می‌کند و برای چهار هدف باینری می‌سازد:
+`go vet`، `go test`) را اجرا می‌کند و باینری‌های کامندلاین لینوکس را می‌سازد:
 
 - `nulldpi-linux-amd64`
 - `nulldpi-linux-arm64`
-- `nulldpi-windows-amd64.exe`
-- `nulldpi-darwin-arm64`
 
-با push کردن یک تگ نسخه، همان باینری‌ها به‌صورت خودکار به ریلیز GitHub پیوست
-می‌شوند:
+با push کردن یک تگ نسخه، باینری دسکتاپ لینوکس و APKهای اندروید هم ساخته و
+همراه همین فایل‌ها به ریلیز GitHub پیوست می‌شوند:
 
 ```bash
 git tag v0.4.0
@@ -377,12 +374,11 @@ learn.go       حافظهٔ استراتژی per-host و دستور learn
 probe.go       test و auto
 packet.go      حالت packet-level + nftables
 rawfake.go     ساخت بستهٔ جعلی (decoy، TTL، md5، SNI)
-platform_unix.go   سوکت خام، TTL و OOB برای لینوکس/بی‌اس‌دی/مک
-platform_windows.go نسخهٔ ویندوز (بدون OOB و بستهٔ خام)
+platform_linux.go  سوکت خام، TTL و OOB برای لینوکس
 rawfake_test.go تست ساخت بسته/decoy و دروازهٔ دسترسی
 probe_test.go  تست تشخیص stall در test/learn
 desync_test.go تست موتور استراتژی و فیلتر DNS
-.github/workflows/build.yml بیلد خودکار لینوکس/ویندوز/مک + ریلیز
+.github/workflows/build.yml بیلد خودکار لینوکس + ریلیز
 upstream/      سورس موتور بسته (برای حالت packet)
 ```
 

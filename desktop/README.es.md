@@ -2,7 +2,7 @@
 
 [English](README.md) · [فارسی](README.fa.md) · [Русский](README.ru.md) · **Español** · [简体中文](README.zh.md)
 
-Interfaz gráfica con Fyne para Windows y Linux. El núcleo está enlazado en la aplicación, así que es un único binario autónomo y no necesita un CLI aparte.
+Interfaz gráfica con Fyne para Linux. El núcleo está enlazado en la aplicación, así que es un único binario autónomo y no necesita un CLI aparte.
 
 ### Compilar escritorio
 ```bash

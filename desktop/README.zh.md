@@ -2,7 +2,7 @@
 
 [English](README.md) · [فارسی](README.fa.md) · [Русский](README.ru.md) · [Español](README.es.md) · **简体中文**
 
-基于 Fyne 的 Windows/Linux 桌面界面。核心已链接进应用，因此是单个自包含的可执行文件，无需另外的 CLI。
+基于 Fyne 的 Linux 桌面界面。核心已链接进应用，因此是单个自包含的可执行文件，无需另外的 CLI。
 
 ### 构建桌面端
 ```bash

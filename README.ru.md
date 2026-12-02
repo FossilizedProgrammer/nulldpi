@@ -335,22 +335,20 @@ Packet-режим в этой среде не тестировался (нет r
   внутренние сетевые имена (например `nas.local`) через прокси не разрешаются.
   Для `localhost` есть исключение; для остального используйте прямой IP.
 - Пользовательские утилиты (systemd-сервис, PAC, GUI) не входят в первую фазу.
-- На Windows код компилируется и прокси работает, но `oob` (срочные данные) и
-  `fake` (raw-сокет) недоступны, а packet-режим только для Linux.
+- CLI и настольное приложение собираются только для Linux (`amd64` и `arm64`).
 
 ---
 
 ## 12) Автоматические сборки и релизы
 
 Рабочий процесс `.github/workflows/build.yml` запускает тесты (`gofmt`, `go vet`,
-`go test`) при каждом push и PR и собирает бинарники для четырёх целей:
+`go test`) при каждом push и PR и собирает клиентские бинарники Linux:
 
 - `nulldpi-linux-amd64`
 - `nulldpi-linux-arm64`
-- `nulldpi-windows-amd64.exe`
-- `nulldpi-darwin-arm64`
 
-При push тега версии те же бинарники автоматически прикрепляются к релизу GitHub:
+При push тега версии к релизу GitHub также прикрепляются настольная сборка Linux
+и APK для Android:
 
 ```bash
 git tag v0.4.0
@@ -378,12 +376,11 @@ learn.go       память стратегий per-host и команда learn
 probe.go       test и auto
 packet.go      packet-level режим + nftables
 rawfake.go     сборка поддельного пакета (decoy, TTL, md5, SNI)
-platform_unix.go   raw-сокет, TTL и OOB для Linux/BSD/macOS
-platform_windows.go версия для Windows (без OOB и raw-пакета)
+platform_linux.go  raw-сокет, TTL и OOB для Linux
 rawfake_test.go тесты сборки пакета/decoy и проверки доступа
 probe_test.go  тесты обнаружения зависания в test/learn
 desync_test.go тесты движка стратегий и фильтрации DNS
-.github/workflows/build.yml автоматические сборки Linux/Windows/macOS + релиз
+.github/workflows/build.yml автоматические сборки Linux + релиз
 upstream/      исходник движка пакетов (для packet-режима)
 ```
 

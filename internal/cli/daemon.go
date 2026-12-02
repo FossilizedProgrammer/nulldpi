@@ -31,7 +31,6 @@ func cmdStart(args []string) error {
 	doh := fs.String("doh", strings.Join(cfg.DoH, ","), "comma-separated DoH endpoints")
 	timeout := fs.Int("timeout", cfg.TimeoutSec, "per-request timeout in seconds")
 	dryRun := fs.Bool("dry-run", false, "packet mode: print commands only")
-	sysProxy := fs.Bool("sysproxy", true, "route the system proxy through nulldpi (windows; --sysproxy=false to keep it)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -90,28 +89,7 @@ func cmdStart(args []string) error {
 	waitUntilReady(cfg.Port, 5*time.Second)
 	waitUntilReady(cfg.SocksPort, 5*time.Second)
 	printRunning(cfg)
-	if *sysProxy {
-		applySystemProxy(cfg)
-	}
 	return nil
-}
-
-// applySystemProxy points the whole machine at the local proxy so the browser
-// stops resolving the filtered hostnames by itself. Failing to switch it is a
-// warning, not an error: the proxy itself is already up.
-func applySystemProxy(cfg Config) {
-	addr := fmt.Sprintf("127.0.0.1:%d", cfg.Port)
-	if err := enableSystemProxy(addr); err != nil {
-		if errors.Is(err, errSystemProxyUnsupported) {
-			// Other platforms have no single switch; printRunning already
-			// tells the user to set the proxy in the browser.
-			return
-		}
-		fmt.Fprintf(errw, "warning: could not switch the system proxy: %v\n", err)
-		return
-	}
-	fmt.Fprintf(out, "system proxy: all browser traffic now goes through %s\n", addr)
-	fmt.Fprintln(out, "             (\"nulldpi stop\" puts the previous settings back)")
 }
 
 func cmdRestart(args []string) error {
@@ -152,27 +130,11 @@ func cmdStop(args []string) error {
 			return err
 		}
 		fmt.Fprintf(out, "stopped (pid %d)\n", pid)
-	} else {
-		_ = os.Remove(pidPath())
-		fmt.Fprintln(out, "not running")
+		return nil
 	}
-	restoreSystemProxy()
+	_ = os.Remove(pidPath())
+	fmt.Fprintln(out, "not running")
 	return nil
-}
-
-// restoreSystemProxy reverts a system proxy switch left behind by a started
-// instance, even if that instance already died.
-func restoreSystemProxy() {
-	_, hadBackup := loadProxyBackup()
-	err := disableSystemProxy()
-	switch {
-	case errors.Is(err, errSystemProxyUnsupported):
-		return
-	case err != nil:
-		fmt.Fprintf(errw, "warning: could not restore the system proxy: %v\n", err)
-	case hadBackup:
-		fmt.Fprintln(out, "system proxy restored")
-	}
 }
 
 func cmdStatus(args []string) error {
@@ -186,9 +148,6 @@ func cmdStatus(args []string) error {
 	fmt.Fprintf(out, "privileges: %s\n", privilegeSummary())
 	fmt.Fprintf(out, "strategy:  %s\n", cfg.Strategy)
 	fmt.Fprintf(out, "DoH:       %s\n", strings.Join(cfg.DoH, ", "))
-	if s := systemProxyStatus(); s != "" {
-		fmt.Fprintf(out, "sys proxy: %s\n", s)
-	}
 	if cfg.SocksUser != "" {
 		fmt.Fprintf(out, "socks auth: on (user %s)\n", cfg.SocksUser)
 	} else {

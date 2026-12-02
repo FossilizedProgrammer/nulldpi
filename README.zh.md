@@ -311,22 +311,19 @@ packet 模式未在本环境测试（无 root 且无 NFQUEUE 库）。
 - 伪造响应过滤器也拒绝私有/loopback 地址，因此内部网络名称（如 `nas.local`）
   不会通过代理解析。`localhost` 有例外；其余请使用直接 IP。
 - 面向用户的工具（systemd 服务、PAC、GUI）不在第一阶段。
-- 在 Windows 上代码可编译且代理可用，但 `oob`（紧急数据）和 `fake`（raw
-  socket）不可用，packet 模式仅限 Linux。
+- 命令行与桌面应用仅为 Linux 构建（`amd64` 与 `arm64`）。
 
 ---
 
 ## 12) 自动构建与发布
 
 `.github/workflows/build.yml` 在每次 push 和 PR 时运行测试（`gofmt`、`go vet`、
-`go test`），并为四个目标构建二进制：
+`go test`），并构建 Linux 命令行二进制：
 
 - `nulldpi-linux-amd64`
 - `nulldpi-linux-arm64`
-- `nulldpi-windows-amd64.exe`
-- `nulldpi-darwin-arm64`
 
-推送版本标签时，相同二进制会自动附加到 GitHub release：
+推送版本标签时，Linux 桌面二进制与 Android APK 也会一起附加到 GitHub release：
 
 ```bash
 git tag v0.4.0
@@ -354,12 +351,11 @@ learn.go       per-host 策略记忆与 learn 命令
 probe.go       test 与 auto
 packet.go      数据包级模式 + nftables
 rawfake.go     诱饵包构造（decoy、TTL、md5、SNI）
-platform_unix.go   Linux/BSD/macOS 的 raw socket、TTL 与 OOB
-platform_windows.go Windows 版本（无 OOB 与 raw 包）
+platform_linux.go  Linux 的 raw socket、TTL 与 OOB
 rawfake_test.go 诱饵包构造与访问控制测试
 probe_test.go  test/learn 中卡顿检测测试
 desync_test.go 策略引擎与 DNS 过滤测试
-.github/workflows/build.yml 自动构建 Linux/Windows/macOS + 发布
+.github/workflows/build.yml 自动构建 Linux + 发布
 upstream/      数据包引擎源码（用于 packet 模式）
 ```
 

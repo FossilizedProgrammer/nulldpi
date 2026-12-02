@@ -38,10 +38,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { goos: linux, goarch: amd64, ext: "" }
-          - { goos: linux, goarch: arm64, ext: "" }
-          - { goos: windows, goarch: amd64, ext: ".exe" }
-          - { goos: darwin, goarch: arm64, ext: "" }
+          - { goos: linux, goarch: amd64 }
+          - { goos: linux, goarch: arm64 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -51,8 +49,7 @@ jobs:
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
-          EXT: ${{ matrix.ext }}
-          NAME: nulldpi-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+          NAME: nulldpi-${{ matrix.goos }}-${{ matrix.goarch }}
         run: |
           mkdir -p dist
           go build -trimpath -ldflags "-s -w" -o "dist/$NAME" ./cli
@@ -116,38 +113,15 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: GUI and cross-compiler headers
+      - name: GUI headers
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev gcc-mingw-w64-x86-64
+          sudo apt-get install -y libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
       - run: ./build-desktop.sh
       - uses: actions/upload-artifact@v4
         with:
           name: nulldpi-desktop-linux-amd64
           path: dist/desktop/*
-          if-no-files-found: error
-
-  desktop-macos:
-    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
-    continue-on-error: true
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-      - name: build
-        run: |
-          mkdir -p dist
-          arch="$(uname -m)"
-          [ "$arch" = "x86_64" ] && arch=amd64
-          go build -trimpath -ldflags "-s -w" -o "dist/nulldpi-desktop-darwin-$arch" ./desktop
-          ls -l dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nulldpi-desktop-darwin
-          path: dist/*
           if-no-files-found: error
 
   release:
