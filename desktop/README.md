@@ -11,6 +11,9 @@ go build -o nulldpi-desktop ./desktop
 
 ### Features
 - Start / Stop / Restart / Status / Test
+- On Windows, Start also points the system proxy at the local listener and Stop
+  puts the previous browser proxy settings back, so the browser needs no manual
+  configuration
 - Tune: measures every strategy and a set of generated custom chains against
   the same targets the Android app uses, shows which of them work, and saves the
   best one as the strategy the next Start uses; a control site tells a filtered

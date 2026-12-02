@@ -248,6 +248,15 @@ export ALL_PROXY=socks5://127.0.0.1:8845
 For a browser or app, set the HTTP proxy manually to `127.0.0.1:8844` or the
 SOCKS5 proxy to `127.0.0.1:8845`. Both share one engine and one strategy.
 
+On Windows `nulldpi start` also switches the **system proxy** (the WinINet
+setting Chrome, Edge, Firefox and friends read) to `127.0.0.1:8844`, so browsers
+work right after Start without any manual setup. Without it the browser resolves
+hostnames with the system DNS on its own, gets the filtered answers and fails
+even though `nulldpi test` shows every site reachable. Loopback and private
+ranges are bypassed, a PAC script is temporarily disabled, and the previous
+settings are written back on `nulldpi stop` (also for a stale switch left by a
+crashed run). Opt out with `--sysproxy=false`.
+
 Example with curl (you can also enable the decoy as root):
 
 ```bash
