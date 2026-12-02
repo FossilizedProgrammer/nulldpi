@@ -209,6 +209,10 @@ func main() {
 	out := widget.NewMultiLineEntry()
 	out.Disable()
 
+	// The log lives in a scroll container of its own so it can be kept at the
+	// newest line; a bare Entry would just grow past the window's bottom.
+	var logScroll *container.Scroll
+
 	var mu sync.Mutex
 	log := func(s string) {
 		// out is a Fyne widget; reads and writes must happen on the main
@@ -225,6 +229,12 @@ func main() {
 			} else {
 				out.SetText(out.Text + "\n" + s)
 			}
+			// ScrollToBottom only reads the content's MinSize, which the entry
+			// recomputes from its text, so the offset is right immediately
+			// after the new line rather than one layout pass behind.
+			if logScroll != nil {
+				logScroll.ScrollToBottom()
+			}
 		})
 	}
 
@@ -232,7 +242,10 @@ func main() {
 	// keeps one long probe from being interleaved with another command's output.
 	var busy atomic.Bool
 	sink := &uiWriter{log: log}
-	runCLI := func(args ...string) {
+	// done runs after the command in the Fyne main loop, for commands whose
+	// result changes what the window shows (a tuned strategy, for example).
+	var runCLI func(done func(), args ...string)
+	runCLI = func(done func(), args ...string) {
 		if !busy.CompareAndSwap(false, true) {
 			log("... still busy with the previous command")
 			return
@@ -243,6 +256,9 @@ func main() {
 			if code := cli.Run(args, sink, sink); code != 0 {
 				log("exit status " + strconv.Itoa(code))
 			}
+			if done != nil {
+				fyne.Do(done)
+			}
 		}()
 	}
 
@@ -250,6 +266,24 @@ func main() {
 	strategySelect.SetSelected("oob:+sni")
 	customEntry := widget.NewEntry()
 	customEntry.SetPlaceHolder(get().custom)
+
+	// tune saves its winner as the default strategy, so show it in the picker.
+	// A saved chain that the picker does not list goes in the custom field.
+	showSaved := func() {
+		saved := cli.CurrentStrategy()
+		if saved == "" || saved == "none" {
+			return
+		}
+		for _, c := range strategyChoices {
+			if c == saved {
+				strategySelect.SetSelected(saved)
+				customEntry.SetText("")
+				return
+			}
+		}
+		customEntry.SetText(saved)
+	}
+	showSaved()
 
 	statusLabel := widget.NewLabel("")
 
@@ -276,31 +310,31 @@ func main() {
 			args = append(args, "--strategy", strat)
 		}
 		log("$ " + strings.Join(args, " "))
-		runCLI(args...)
+		runCLI(nil, args...)
 	}
 	stopBtn.OnTapped = func() {
 		log("$ stop")
-		runCLI("stop")
+		runCLI(nil, "stop")
 	}
 	restartBtn.OnTapped = func() {
 		log("$ restart")
-		runCLI("restart")
+		runCLI(nil, "restart")
 	}
 	statusBtn.OnTapped = func() {
 		log("$ status")
-		runCLI("status")
+		runCLI(nil, "status")
 	}
 	testBtn.OnTapped = func() {
 		log("$ test")
-		runCLI("test")
+		runCLI(nil, "test")
 	}
 	tuneBtn.OnTapped = func() {
 		log("$ tune")
-		runCLI("tune")
+		runCLI(showSaved, "tune")
 	}
 	stratBtn.OnTapped = func() {
 		log("$ strategies")
-		runCLI("strategies")
+		runCLI(nil, "strategies")
 	}
 	clearBtn.OnTapped = func() {
 		out.SetText("")
@@ -345,7 +379,11 @@ func main() {
 		container.NewHBox(startBtn, stopBtn, restartBtn, statusBtn, testBtn, tuneBtn, stratBtn, clearBtn),
 		widget.NewLabel(get().output),
 	)
-	content := container.NewBorder(top, nil, nil, nil, out)
+	logScroll = container.NewVScroll(out)
+	// Keep the newest line in view from the very first one, before any log is
+	// appended (ScrollToBottom on an unsized container is harmless).
+	logScroll.ScrollToBottom()
+	content := container.NewBorder(top, nil, nil, nil, logScroll)
 	w.SetContent(content)
 	w.Resize(fyne.NewSize(820, 560))
 	w.ShowAndRun()

@@ -179,14 +179,18 @@ NullDPI detects the privilege level at runtime and enables features accordingly:
 - `status` shows the `privileges:` line so you know which features are active.
 
 `tune` answers the other question: which strategies work on this network at all.
-Every picker strategy (plus the configured one and anything passed with
-`--strategy`) gets its own temporary proxy and is asked for a real page body from
-each target, in parallel, and the table at the end marks the ones that opened
-something. It also asks `example.com` as a control: if the control opens and the
-targets do not, the link blocks their addresses and no handshake shape will help
-(`--mode packet` or another network is the way forward). Nothing is saved; feed
-the winner to `start --strategy`. The desktop app has the same run behind its
-**Tune** button, and the Android app ships the equivalent tuner.
+Every picker strategy, a set of generated chains the picker does not ship (e.g.
+`oob:+sni/tlsrec:+sni`; they show up as `custom` in the table), the configured
+strategy and anything passed with `--strategy` gets its own temporary proxy and
+is asked for a real page body from each target, in parallel, and the table at the
+end marks the ones that opened something. It also asks `example.com` as a
+control: if the control opens and the targets do not, the link blocks their
+addresses and no handshake shape will help (`--mode packet` or another network is
+the way forward). The best result is saved as the default strategy, so the next
+`start` (or the desktop app's Start button) uses it — pass `--save=false` to only
+look. The desktop app has the same run behind its **Tune** button and shows the
+saved winner in its picker; the Android app runs the same chains in its tuner and
+saves the best one it finds.
 
 `learn` tests each domain separately and stores the first strategy that returns the
 **real page body** in `~/.local/state/nulldpi/learned.json`; the proxy checks that

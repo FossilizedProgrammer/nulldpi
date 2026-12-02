@@ -36,21 +36,24 @@ object NullDpiTuner {
 
     /**
      * [green] holds every candidate that opened at least one test site, best
-     * first. The tuner no longer picks one of them: it reports the whole set so
-     * the sheet can mark all of them and let the user choose.
+     * first, and [best] is the top of that list: the chain the caller saves so
+     * the next connection starts from the suggestion instead of the default.
      */
     data class Report(
         val green: List<Outcome>,
         val tried: List<Outcome>,
         val baseline: String,
-        val controlOpened: Boolean
+        val controlOpened: Boolean,
+        val best: String? = green.firstOrNull()?.strategy
     )
 
     /** The tests are all done; called on the main thread. */
     fun run(context: Context, onFinished: ((Report) -> Unit)? = null): Report {
         val app = context.applicationContext
         val baseline = NullDpiStrategies.effective(Prefs.nullDpiStrategy)
-        val candidates = (listOf(baseline) + NullDpiStrategies.choices.map { it.id })
+        // The chains are tested next to the shipped list: the winner is saved
+        // as the custom strategy for the next run.
+        val candidates = (listOf(baseline) + NullDpiStrategies.allChoices.map { it.id })
             .map { it.trim() }
             .distinct()
         val binary = NullDpiRunner.binary(app)

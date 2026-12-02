@@ -170,8 +170,11 @@ private fun UpdateBadge(release: GithubUpdates.Release) {
     val context = LocalContext.current
     Surface(
         shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)),
+        // A new release is the one thing on this screen that is not the
+        // connection state, so it uses the error colour: red draws the eye
+        // where the usual accent blends into the rest of the page.
+        color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
         modifier = Modifier
             .padding(bottom = 8.dp)
             .clickable {
@@ -189,14 +192,15 @@ private fun UpdateBadge(release: GithubUpdates.Release) {
             Icon(
                 imageVector = Icons.Rounded.Download,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
+                tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(14.dp)
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.update_available, release.version),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.tertiary
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.error
             )
         }
     }

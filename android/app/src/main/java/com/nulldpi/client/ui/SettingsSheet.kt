@@ -390,7 +390,16 @@ fun SettingsSheet(
             // that core is the chosen tunnel or the assistant every dial rides.
             if (coreId == "nulldpi" || dialerMode == DialerMode.NULLDPI) {
                 Section(Texts.nullDpiStrategyTitle, Texts.nullDpiStrategyHint) {
-                    NullDpiStrategies.choices.forEach { choice ->
+                    NullDpiStrategies.allChoices.forEach { choice ->
+                        // The generated chains stay hidden until one has opened
+                        // a site (so it is a real suggestion) or is the one
+                        // already saved, which the user must be able to see.
+                        if (choice.id in NullDpiStrategies.customIds &&
+                            choice.id != nullDpiStrategy &&
+                            choice.id !in strategyWorking
+                        ) {
+                            return@forEach
+                        }
                         ChoiceRow(
                             label = if (choice.id == NullDpiStrategies.DEFAULT) {
                                 Texts.nullDpiStrategyDefault(choice.label)
@@ -421,9 +430,15 @@ fun SettingsSheet(
                                         )
                                     }
                                     // Every shape that opened a test site stays
-                                    // green; the test never picks for the user.
+                                    // green; the best one is saved as the
+                                    // custom strategy so the next connection
+                                    // starts from it, and the rows follow.
                                     strategyWorking = report.green.map { it.strategy }.toSet()
                                     Prefs.nullDpiWorking = strategyWorking
+                                    report.best?.let { best ->
+                                        Prefs.nullDpiStrategy = best
+                                        nullDpiStrategy = best
+                                    }
                                     if (report.green.isNotEmpty()) {
                                         strategyStatus = Texts.nullDpiStrategyGreen(
                                             report.green.joinToString {

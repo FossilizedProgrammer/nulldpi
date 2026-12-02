@@ -11,9 +11,11 @@ go build -o nulldpi-desktop ./desktop
 
 ### Features
 - Start / Stop / Restart / Status / Test
-- Tune: measures every strategy against the same targets the Android app uses
-  and shows which of them work on the current network, with a control site to
-  tell a filtered site from a broken engine
+- Tune: measures every strategy and a set of generated custom chains against
+  the same targets the Android app uses, shows which of them work, and saves the
+  best one as the strategy the next Start uses; a control site tells a filtered
+  site from a broken engine
+- The log pane keeps itself scrolled to the newest line as output arrives
 - Strategy picker with curated list and custom input
 - Streaming command output
 - 5 languages: English, Persian, Russian, Spanish, Chinese

@@ -15,9 +15,32 @@ import (
 // companion Android app makes the same distinction.
 var tuneControl = Target{Name: "example", URL: "https://example.com/", Host: "example.com"}
 
+// customCandidates are chains the picker does not ship. A filter that resists
+// one trick often gives way to two combined, so the tuner also measures the
+// combinations a user would otherwise have to type by hand and guess at.
+func customCandidates() []string {
+	return []string{
+		"oob:+sni/tlsrec:+sni",
+		"oob:+sni_end/tlsrec:-1+sni_end",
+		"tlsrec:+sni/oob:+sni_end",
+		"tlsrec:-1+sni_end/oob:+sni",
+		"split:+sni/oob:+sni_end",
+		"oob:+sni_end/split:+sni",
+		"disorder:+sni/tlsrec:+sni",
+		"tlsrec:+sni/disorder:+sni_end",
+		"chunk:1/oob:+sni",
+		"oob:+sni/chunk:5",
+		"tlsrec:-1+sni_end/chunk:5",
+		"split:1,3,7/oob:+sni",
+		"tlsminor:1/oob:+sni",
+		"tlsminor:1/tlsrec:-1+sni_end",
+	}
+}
+
 // tuneOutcome is one strategy after it has been measured against every target.
 type tuneOutcome struct {
 	strategy string
+	custom   bool
 	reached  int
 	total    int
 	control  bool
@@ -48,17 +71,35 @@ func tuneCandidates(configured, extra string) []string {
 	for _, c := range strategyChoices() {
 		add(c.id)
 	}
+	for _, raw := range customCandidates() {
+		add(raw)
+	}
 	for _, raw := range strings.Split(extra, ",") {
 		add(raw)
 	}
 	return list
 }
 
+// isBuiltin reports whether the picker already ships the strategy.
+func isBuiltin(raw string) bool {
+	for _, c := range strategyChoices() {
+		if c.id == raw {
+			return true
+		}
+	}
+	return false
+}
+
 // measureTune starts one temporary proxy for the strategy and asks every target
 // for a real page body through it. A separate proxy per candidate is the point:
 // the strategy under test is the only thing that changes between rounds.
 func measureTune(st Strategy, targets []Target, doh []string, timeout time.Duration) tuneOutcome {
-	res := tuneOutcome{strategy: st.Raw, total: len(targets), perHost: make(map[string]bool)}
+	res := tuneOutcome{
+		strategy: st.Raw,
+		custom:   !isBuiltin(st.Raw),
+		total:    len(targets),
+		perHost:  make(map[string]bool),
+	}
 	resolver := NewResolver(doh, timeout, st)
 	p, err := NewProxy("127.0.0.1:0", st, resolver)
 	if err != nil {
@@ -97,6 +138,7 @@ func cmdTune(args []string) error {
 	timeout := fs.Int("timeout", cfg.TimeoutSec, "per-request timeout in seconds")
 	extra := fs.String("strategy", "", "comma-separated strategies to test as well")
 	parallel := fs.Int("parallel", 3, "number of strategies measured at once")
+	save := fs.Bool("save", true, "save the best strategy as the default for start")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -167,7 +209,7 @@ func cmdTune(args []string) error {
 	})
 
 	fmt.Fprintln(out)
-	header := fmt.Sprintf("%-40s %-7s %-5s %-8s %s", "strategy", "reached", "ctl", "avg", "per target")
+	header := fmt.Sprintf("%-44s %-6s %-7s %-5s %-8s %s", "strategy", "kind", "reached", "ctl", "avg", "per target")
 	fmt.Fprintln(out, header)
 	fmt.Fprintln(out, strings.Repeat("-", len(header)+12))
 	for _, r := range sorted {
@@ -175,8 +217,13 @@ func cmdTune(args []string) error {
 		if r.reached > 0 {
 			avg = (r.latency / time.Duration(r.reached)).Round(time.Millisecond).String()
 		}
-		fmt.Fprintf(out, "%-40s %-7s %-5s %-8s %s\n",
+		kind := "builtin"
+		if r.custom {
+			kind = "custom"
+		}
+		fmt.Fprintf(out, "%-44s %-6s %-7s %-5s %-8s %s\n",
 			r.strategy,
+			kind,
 			fmt.Sprintf("%d/%d", r.reached, r.total),
 			strings.TrimPrefix(controlMark(r.control), " "),
 			avg,
@@ -204,9 +251,32 @@ func cmdTune(args []string) error {
 		best := green[0]
 		fmt.Fprintf(out, "working:  %d of %d strategies opened at least one target\n", len(green), len(sorted))
 		fmt.Fprintf(out, "best:     %s (%d/%d)\n", best.strategy, best.reached, best.total)
-		fmt.Fprintf(out, "use it:   nulldpi start --strategy %q\n", best.strategy)
+		if len(green) > 1 {
+			fmt.Fprint(out, "next:     ")
+			for i, r := range green[1:] {
+				if i == 2 {
+					break
+				}
+				if i > 0 {
+					fmt.Fprint(out, ", ")
+				}
+				fmt.Fprintf(out, "%s (%d/%d)", r.strategy, r.reached, r.total)
+			}
+			fmt.Fprintln(out)
+		}
 		if best.reached < best.total {
 			fmt.Fprintln(out, "          the remaining targets may need a stronger chain or packet mode")
+		}
+		if *save {
+			cfg.Strategy = best.strategy
+			if err := saveConfig(cfg); err != nil {
+				fmt.Fprintf(out, "save:     failed: %v\n", err)
+			} else {
+				fmt.Fprintf(out, "saved:    %s is now the default strategy\n", best.strategy)
+				fmt.Fprintln(out, "          next \"nulldpi start\" uses it; restart a running proxy to apply it")
+			}
+		} else {
+			fmt.Fprintf(out, "use it:   nulldpi start --strategy %q\n", best.strategy)
 		}
 	case controlOpen:
 		fmt.Fprintln(out, "result:   nothing opened, but the control site did.")

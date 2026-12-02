@@ -46,6 +46,37 @@ object NullDpiStrategies {
     )
 
     /**
+     * Chains the picker does not ship. A filter that resists one trick often
+     * gives way to two combined, so the tuner measures the combinations a user
+     * would otherwise have to type by hand and guess at. They stay out of the
+     * picker until one is chosen or has opened a test site.
+     */
+    val custom = listOf(
+        Choice("oob:+sni/tlsrec:+sni", "OOB + TLS record split"),
+        Choice("oob:+sni_end/tlsrec:-1+sni_end", "OOB at the SNI end + record split"),
+        Choice("tlsrec:+sni/oob:+sni_end", "Record split + OOB"),
+        Choice("tlsrec:-1+sni_end/oob:+sni", "Record split at the SNI end + OOB"),
+        Choice("split:+sni/oob:+sni_end", "Split + OOB"),
+        Choice("oob:+sni_end/split:+sni", "OOB + split"),
+        Choice("disorder:+sni/tlsrec:+sni", "Disorder + record split"),
+        Choice("tlsrec:+sni/disorder:+sni_end", "Record split + disorder"),
+        Choice("chunk:1/oob:+sni", "One-byte chunks + OOB"),
+        Choice("oob:+sni/chunk:5", "OOB + 5-byte chunks"),
+        Choice("tlsrec:-1+sni_end/chunk:5", "Record split + 5-byte chunks"),
+        Choice("split:1,3,7/oob:+sni", "Three splits + OOB"),
+        Choice("tlsminor:1/oob:+sni", "TLS 1.0 version + OOB"),
+        Choice("tlsminor:1/tlsrec:-1+sni_end", "TLS 1.0 version + record split")
+    )
+
+    /** Every row a picker may show: the shipped list, then the chains. */
+    val allChoices: List<Choice>
+        get() = choices + custom
+
+    /** The ids of the chains, so a picker can hide the unproven ones. */
+    val customIds: Set<String>
+        get() = custom.mapTo(HashSet()) { it.id }
+
+    /**
      * Names a filter is most likely to catch by what the handshake says. A
      * strategy that opens one of them is doing something on this link; one that
      * opens none is not worth keeping as the default.
@@ -70,7 +101,7 @@ object NullDpiStrategies {
     fun effective(stored: String): String = stored.trim().ifBlank { DEFAULT }
 
     fun label(id: String): String =
-        choices.firstOrNull { it.id.trim() == id.trim() }?.label ?: id.trim()
+        allChoices.firstOrNull { it.id.trim() == id.trim() }?.label ?: id.trim()
 
     /** The steps the engine's parser takes without privileges. */
     private val STEPS = setOf(

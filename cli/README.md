@@ -20,7 +20,7 @@ nulldpi <command> [options]
 - `restart` — restart with saved configuration
 - `status` — show running state and client setup hints
 - `test` — test connectivity to blocked sites
-- `tune` — try every strategy and show which work on this network
+- `tune` — try every strategy plus generated custom chains, show which work, and save the best one as the default (`--save=false` to only look)
 - `auto` — try strategies and save the first that works
 - `learn` — remember the best strategy per site
 - `strategies` — list built-in strategies

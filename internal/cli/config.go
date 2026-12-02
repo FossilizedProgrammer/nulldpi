@@ -173,6 +173,12 @@ func stateFile(name string) (string, error) {
 	return filepath.Join(dir, name), nil
 }
 
+// CurrentStrategy is the strategy the saved configuration uses, so a host that
+// embeds this package (the desktop app) can show what "start" will pick up.
+func CurrentStrategy() string {
+	return loadConfig().Strategy
+}
+
 func loadConfig() Config {
 	cfg := defaultConfig()
 	path, err := configFile()
