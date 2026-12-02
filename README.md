@@ -343,7 +343,10 @@ Packet mode was not tested in this environment (no root and no NFQUEUE libraries
   exception for `localhost`; use a direct IP for the rest.
 - User-facing utilities (systemd service, PAC, GUI) are not in phase one.
 - On Windows the code compiles and the proxy works, but `oob` (urgent data) and
-  `fake` (raw socket) are unavailable and packet mode is Linux-only.
+  `fake` (raw socket) are unavailable and packet mode is Linux-only. An `oob`
+  step falls back to a split with a 12 ms gap between the pieces — the same
+  segment boundary, without the urgent byte — and the desktop starts with
+  `tlsrec:-1+sni_end` there, since that needs nothing from the socket.
 - The Windows desktop executable is built as a GUI-subsystem program
   (`-H windowsgui`), so double-clicking it opens only the window, with no console
   window behind it. Use `nulldpi-windows-amd64.exe` from `./cli` when you want a

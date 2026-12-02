@@ -277,6 +277,10 @@ func (e posExpr) resolve(n int, info *tlsHello, hostStart int) int {
 
 // Chunks returns the pieces to write, in send order, and the delay between
 // them. A nil result means "write the payload unchanged".
+// oobAvailable is the platform's urgent-data support as a variable, so a test can
+// exercise the Windows fallback on any host.
+var oobAvailable = oobSupported()
+
 func (s Strategy) Chunks(b []byte) ([]Chunk, time.Duration) {
 	if len(b) < 2 || len(s.Steps) == 0 {
 		return nil, 0
@@ -287,6 +291,9 @@ func (s Strategy) Chunks(b []byte) ([]Chunk, time.Duration) {
 	payload := b
 	shiftAt := -1
 	recBoundary := -1
+	// An oob step on a platform without urgent data becomes a split; the gap
+	// between the pieces is what keeps the DPI from reading them as one write.
+	fallbackDelay := time.Duration(0)
 
 	// Byte-level transforms first, so positions below refer to the original
 	// buffer and are adjusted after re-framing.
@@ -350,7 +357,11 @@ func (s Strategy) Chunks(b []byte) ([]Chunk, time.Duration) {
 				}
 			case "oob":
 				if len(chunks) > 1 {
-					chunks[1].OOB = true
+					if oobAvailable {
+						chunks[1].OOB = true
+					} else {
+						fallbackDelay = 12 * time.Millisecond
+					}
 				}
 			}
 		}
@@ -362,7 +373,11 @@ func (s Strategy) Chunks(b []byte) ([]Chunk, time.Duration) {
 	if len(chunks) == 1 && bytes.Equal(chunks[0].Data, b) {
 		return nil, 0
 	}
-	return chunks, s.Delay
+	delay := s.Delay
+	if fallbackDelay > delay {
+		delay = fallbackDelay
+	}
+	return chunks, delay
 }
 
 func resolveFirst(exprs []posExpr, n int, info *tlsHello, hostStart int) int {

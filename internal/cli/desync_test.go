@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"net"
 	"testing"
+	"time"
 )
 
 func testClientHello(host string) []byte {
@@ -213,6 +214,32 @@ func TestPoisonAnswers(t *testing.T) {
 		if isPoisonAnswer(net.ParseIP(s)) {
 			t.Errorf("%s should be accepted", s)
 		}
+	}
+}
+
+// Windows has no urgent-data path. An oob step there must not turn into two
+// back-to-back writes (which a DPI reads as one handshake): it becomes a split
+// with a gap between the pieces.
+func TestOobDegradesToADelayedSplitWithoutUrgentData(t *testing.T) {
+	saved := oobAvailable
+	oobAvailable = false
+	defer func() { oobAvailable = saved }()
+
+	st, ok := ParseStrategy("oob:+sni")
+	if !ok {
+		t.Fatal("oob:+sni should parse")
+	}
+	chunks, delay := st.Chunks(testClientHello("www.youtube.com"))
+	if len(chunks) < 2 {
+		t.Fatalf("expected a split, got %d chunk(s)", len(chunks))
+	}
+	for _, ch := range chunks {
+		if ch.OOB {
+			t.Fatal("urgent byte set on a platform that cannot send one")
+		}
+	}
+	if delay != 12*time.Millisecond {
+		t.Fatalf("expected a 12ms gap between pieces, got %v", delay)
 	}
 }
 

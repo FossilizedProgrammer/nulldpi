@@ -391,15 +391,6 @@ fun SettingsSheet(
             if (coreId == "nulldpi" || dialerMode == DialerMode.NULLDPI) {
                 Section(Texts.nullDpiStrategyTitle, Texts.nullDpiStrategyHint) {
                     NullDpiStrategies.allChoices.forEach { choice ->
-                        // The generated chains stay hidden until one has opened
-                        // a site (so it is a real suggestion) or is the one
-                        // already saved, which the user must be able to see.
-                        if (choice.id in NullDpiStrategies.customIds &&
-                            choice.id != nullDpiStrategy &&
-                            choice.id !in strategyWorking
-                        ) {
-                            return@forEach
-                        }
                         ChoiceRow(
                             label = if (choice.id == NullDpiStrategies.DEFAULT) {
                                 Texts.nullDpiStrategyDefault(choice.label)

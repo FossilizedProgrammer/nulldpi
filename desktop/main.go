@@ -263,7 +263,7 @@ func main() {
 	}
 
 	strategySelect := widget.NewSelect(strategyChoices, nil)
-	strategySelect.SetSelected("oob:+sni")
+	strategySelect.SetSelected(cli.DefaultStrategy())
 	customEntry := widget.NewEntry()
 	customEntry.SetPlaceHolder(get().custom)
 
