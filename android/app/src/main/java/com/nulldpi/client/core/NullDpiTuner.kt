@@ -35,6 +35,13 @@ object NullDpiTuner {
     )
 
     /**
+     * How far a run has got: [done] of [total] candidates finished, the last
+     * one being [strategy]. Posted to the main thread as each candidate ends,
+     * so the sheet can show a moving bar instead of a spinner and a guess.
+     */
+    data class Progress(val done: Int, val total: Int, val strategy: String)
+
+    /**
      * [green] holds every candidate that opened at least one test site, best
      * first, and [best] is the top of that list: the chain the caller saves so
      * the next connection starts from the suggestion instead of the default.
@@ -47,8 +54,15 @@ object NullDpiTuner {
         val best: String? = green.firstOrNull()?.strategy
     )
 
-    /** The tests are all done; called on the main thread. */
-    fun run(context: Context, onFinished: ((Report) -> Unit)? = null): Report {
+    /**
+     * [onProgress] runs on the main thread after every finished candidate;
+     * [onFinished] runs there once the whole list is measured.
+     */
+    fun run(
+        context: Context,
+        onProgress: ((Progress) -> Unit)? = null,
+        onFinished: ((Report) -> Unit)? = null
+    ): Report {
         val app = context.applicationContext
         val baseline = NullDpiStrategies.effective(Prefs.nullDpiStrategy)
         // The chains are tested next to the shipped list: the winner is saved
@@ -75,6 +89,10 @@ object NullDpiTuner {
                         ?.let { outcomes.add(it) }
                     val finished = done.incrementAndGet()
                     AppState.log("nulldpi tune: $finished/$total ($strategy)")
+                    onProgress?.let { report ->
+                        Handler(Looper.getMainLooper())
+                            .post { report(Progress(finished, total, strategy)) }
+                    }
                 }
             }
             pool.shutdown()

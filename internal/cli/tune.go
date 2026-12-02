@@ -6,8 +6,19 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
+
+// tuneStop lets a front end that embeds the CLI (the desktop window's Stop
+// button) end a run of strategies instead of waiting for the whole list.
+var tuneStop atomic.Bool
+
+// CancelTune asks a running "tune" to stop after the request in flight. It is
+// safe to call when nothing is running: the next tune clears the flag.
+func CancelTune() { tuneStop.Store(true) }
+
+func tuneCancelled() bool { return tuneStop.Load() }
 
 // tuneControl is a site that is not filtered in most networks. When it opens
 // while the targets do not, the engine and its resolver are fine and the link
@@ -115,12 +126,19 @@ func measureTune(st Strategy, targets []Target, doh []string, timeout time.Durat
 		return res
 	}
 	for _, t := range targets {
+		// A stopped run leaves the proxy as soon as the request in flight ends.
+		if tuneCancelled() {
+			return res
+		}
 		probe := probeURL(client, t.URL, timeout)
 		if probe.OK {
 			res.reached++
 			res.perHost[t.Name] = true
 			res.latency += probe.Latency
 		}
+	}
+	if tuneCancelled() {
+		return res
 	}
 	if control := probeURL(client, tuneControl.URL, timeout); control.OK {
 		res.control = true
@@ -164,16 +182,25 @@ func cmdTune(args []string) error {
 	fmt.Fprintln(out, "each strategy gets a temporary proxy; no daemon is started or stopped")
 	fmt.Fprintln(out)
 
+	tuneStop.Store(false)
 	results := make([]tuneOutcome, len(candidates))
 	var mu sync.Mutex
 	done := 0
-	jobs := make(chan int)
+	// The queue is buffered so a cancelled run can drain it without a worker.
+	jobs := make(chan int, len(candidates))
+	for i := range candidates {
+		jobs <- i
+	}
+	close(jobs)
 	var wg sync.WaitGroup
 	for i := 0; i < *parallel; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			for idx := range jobs {
+				if tuneCancelled() {
+					continue
+				}
 				st, ok := ParseStrategy(candidates[idx])
 				if !ok {
 					continue
@@ -188,11 +215,13 @@ func cmdTune(args []string) error {
 			}
 		}()
 	}
-	for i := range candidates {
-		jobs <- i
-	}
-	close(jobs)
 	wg.Wait()
+
+	if tuneCancelled() {
+		fmt.Fprintln(out)
+		fmt.Fprintf(out, "stopped: %d of %d strategies finished; nothing was saved\n", done, len(candidates))
+		return nil
+	}
 
 	sorted := make([]tuneOutcome, 0, len(results))
 	for _, r := range results {

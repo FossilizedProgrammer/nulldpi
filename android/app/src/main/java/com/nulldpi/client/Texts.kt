@@ -744,6 +744,15 @@ object Texts {
             "正在测试所有策略…"
         )
 
+    /** Moves while the test runs, so a long list does not look stuck. */
+    fun nullDpiStrategyProgress(done: Int, total: Int, label: String): String = p(
+        "$done of $total tested — $label",
+        "$done از $total تست شد — $label",
+        "Проверено $done из $total — $label",
+        "$done de $total probadas — $label",
+        "已测 $done/$total — $label"
+    )
+
     /** Shown after a test that found more than one working shape. */
     fun nullDpiStrategyGreen(labels: String): String = p(
         "These strategies work on this network: $labels. Pick one — the app remembers the one you pick.",

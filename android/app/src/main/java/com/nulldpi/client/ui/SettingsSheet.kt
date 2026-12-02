@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -41,6 +42,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -108,6 +110,10 @@ fun SettingsSheet(
         mutableStateOf(NullDpiStrategies.effective(Prefs.nullDpiStrategy))
     }
     var tuningStrategy by remember { mutableStateOf(false) }
+    // How far the running test has got, straight from the tuner.
+    var tuneDone by remember { mutableIntStateOf(0) }
+    var tuneTotal by remember { mutableIntStateOf(0) }
+    var tuneNow by remember { mutableStateOf("") }
     var strategyStatus by remember { mutableStateOf("") }
     var strategyScores by remember { mutableStateOf(emptyList<String>()) }
     var strategyWorking by remember { mutableStateOf(Prefs.nullDpiWorking) }
@@ -410,9 +416,21 @@ fun SettingsSheet(
                         onClick = {
                             tuningStrategy = true
                             strategyStatus = Texts.nullDpiStrategyTesting
+                            tuneDone = 0
+                            tuneTotal = 0
+                            tuneNow = ""
                             scope.launch {
                                 try {
-                                    val report = withContext(Dispatchers.IO) { NullDpiTuner.run(context) }
+                                    val report = withContext(Dispatchers.IO) {
+                                        NullDpiTuner.run(
+                                            context,
+                                            onProgress = { progress ->
+                                                tuneDone = progress.done
+                                                tuneTotal = progress.total
+                                                tuneNow = progress.strategy
+                                            }
+                                        )
+                                    }
                                     strategyScores = report.tried.take(MAX_SCORE_LINES).map {
                                         Texts.nullDpiStrategyScore(
                                             NullDpiStrategies.label(it.strategy),
@@ -474,6 +492,21 @@ fun SettingsSheet(
                         Text(
                             if (tuningStrategy) Texts.nullDpiStrategyTesting
                             else Texts.nullDpiStrategyTest
+                        )
+                    }
+                    if (tuningStrategy && tuneTotal > 0) {
+                        LinearProgressIndicator(
+                            progress = { tuneDone.toFloat() / tuneTotal },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            text = Texts.nullDpiStrategyProgress(
+                                tuneDone,
+                                tuneTotal,
+                                NullDpiStrategies.label(tuneNow)
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (strategyStatus.isNotBlank()) {

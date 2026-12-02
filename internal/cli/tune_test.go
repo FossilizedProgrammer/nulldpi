@@ -1,6 +1,9 @@
 package cli
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // Every generated chain must be a strategy the engine actually accepts; a typo
 // here would be dropped silently at tune time instead of failing a test.
@@ -17,6 +20,28 @@ func TestCustomCandidatesParse(t *testing.T) {
 		if isBuiltin(raw) {
 			t.Errorf("custom candidate %q is already in the picker", raw)
 		}
+	}
+}
+
+// A stopped run must stop dialing: the desktop Stop button relies on this to
+// end a long list instead of waiting for every remaining candidate.
+func TestCancelTuneSkipsMeasurements(t *testing.T) {
+	st, ok := ParseStrategy("none")
+	if !ok {
+		t.Fatal("none does not parse")
+	}
+	targets := []Target{{Name: "example", URL: "https://example.com/", Host: "example.com"}}
+	CancelTune()
+	t.Cleanup(func() { tuneStop.Store(false) })
+	done := make(chan tuneOutcome, 1)
+	go func() { done <- measureTune(st, targets, nil, 5*time.Second) }()
+	select {
+	case res := <-done:
+		if res.reached != 0 {
+			t.Fatalf("cancelled run still reached %d targets", res.reached)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("measureTune kept probing after CancelTune")
 	}
 }
 

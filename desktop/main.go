@@ -43,6 +43,7 @@ type l10n struct {
 	stopped    string
 	output     string
 	custom     string
+	cancelTune string
 }
 
 var tr = map[lang]l10n{
@@ -62,6 +63,7 @@ var tr = map[lang]l10n{
 		stopped:    "stopped",
 		output:     "Output",
 		custom:     "Custom strategy",
+		cancelTune: "stopping the strategy test...",
 	},
 	langFA: {
 		title:      "NullDPI دسکتاپ",
@@ -79,6 +81,7 @@ var tr = map[lang]l10n{
 		stopped:    "متوقف",
 		output:     "خروجی",
 		custom:     "استراتژی سفارشی",
+		cancelTune: "تست استراتژی‌ها متوقف می‌شود...",
 	},
 	langRU: {
 		title:      "NullDPI Рабочий стол",
@@ -96,6 +99,7 @@ var tr = map[lang]l10n{
 		stopped:    "остановлено",
 		output:     "Вывод",
 		custom:     "Своя стратегия",
+		cancelTune: "останавливаю подбор стратегий...",
 	},
 	langES: {
 		title:      "NullDPI Escritorio",
@@ -113,6 +117,7 @@ var tr = map[lang]l10n{
 		stopped:    "detenido",
 		output:     "Salida",
 		custom:     "Estrategia personalizada",
+		cancelTune: "deteniendo la prueba de estrategias...",
 	},
 	langZH: {
 		title:      "NullDPI 桌面",
@@ -130,6 +135,7 @@ var tr = map[lang]l10n{
 		stopped:    "已停止",
 		output:     "输出",
 		custom:     "自定义策略",
+		cancelTune: "正在停止策略测试...",
 	},
 }
 
@@ -227,6 +233,10 @@ func main() {
 	// Commands run in-process against the same code the CLI uses; a busy guard
 	// keeps one long probe from being interleaved with another command's output.
 	var busy atomic.Bool
+	// cmd tracks the command in progress so Stop can tell a strategy test from
+	// a running proxy.
+	var cmdMu sync.Mutex
+	cmd := ""
 	sink := &uiWriter{log: log}
 	// done runs after the command in the Fyne main loop, for commands whose
 	// result changes what the window shows (a tuned strategy, for example).
@@ -237,8 +247,16 @@ func main() {
 			return
 		}
 		log("$ nulldpi " + strings.Join(args, " "))
+		cmdMu.Lock()
+		cmd = args[0]
+		cmdMu.Unlock()
 		go func() {
 			defer busy.Store(false)
+			defer func() {
+				cmdMu.Lock()
+				cmd = ""
+				cmdMu.Unlock()
+			}()
 			if code := cli.Run(args, sink, sink); code != 0 {
 				log("exit status " + strconv.Itoa(code))
 			}
@@ -299,6 +317,14 @@ func main() {
 		runCLI(nil, args...)
 	}
 	stopBtn.OnTapped = func() {
+		cmdMu.Lock()
+		active := cmd
+		cmdMu.Unlock()
+		if active == "tune" {
+			log("$ " + get().cancelTune)
+			cli.CancelTune()
+			return
+		}
 		log("$ stop")
 		runCLI(nil, "stop")
 	}
