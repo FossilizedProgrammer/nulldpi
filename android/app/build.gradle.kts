@@ -11,8 +11,8 @@ android {
         applicationId = "com.nulldpi.client"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.7.1"
+        versionCode = 11
+        versionName = "1.7.2"
     }
 
     // A fixed key kept in the repo. Every build, local or CI, signs with the

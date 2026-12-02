@@ -205,13 +205,15 @@ func main() {
 
 	var mu sync.Mutex
 	log := func(s string) {
-		mu.Lock()
-		defer mu.Unlock()
 		// out is a Fyne widget; reads and writes must happen on the main
-		// thread. fyne.DoAndWait runs the closure on main (synchronously when
-		// already on main, so this is safe to call from both UI callbacks and
-		// background goroutines).
-		fyne.DoAndWait(func() {
+		// thread. fyne.Do queues the closure on the main loop without
+		// blocking, so it is safe both from UI callbacks and from background
+		// goroutines. fyne.DoAndWait must not be used here: a UI callback
+		// already runs on main, and waiting for the main loop from inside it
+		// would deadlock the window.
+		fyne.Do(func() {
+			mu.Lock()
+			defer mu.Unlock()
 			if out.Text == "" {
 				out.SetText(s)
 			} else {
