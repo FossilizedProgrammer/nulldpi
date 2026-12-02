@@ -206,12 +206,8 @@ func main() {
 	current := langEN
 	get := func() l10n { return tr[current] }
 
-	out := widget.NewMultiLineEntry()
-	out.Disable()
-
-	// The log lives in a scroll container of its own so it can be kept at the
-	// newest line; a bare Entry would just grow past the window's bottom.
-	var logScroll *container.Scroll
+	// The log view keeps itself scrolled to the newest line (see logView).
+	out := newLogView()
 
 	var mu sync.Mutex
 	log := func(s string) {
@@ -224,17 +220,7 @@ func main() {
 		fyne.Do(func() {
 			mu.Lock()
 			defer mu.Unlock()
-			if out.Text == "" {
-				out.SetText(s)
-			} else {
-				out.SetText(out.Text + "\n" + s)
-			}
-			// ScrollToBottom only reads the content's MinSize, which the entry
-			// recomputes from its text, so the offset is right immediately
-			// after the new line rather than one layout pass behind.
-			if logScroll != nil {
-				logScroll.ScrollToBottom()
-			}
+			out.append(s)
 		})
 	}
 
@@ -337,7 +323,7 @@ func main() {
 		runCLI(nil, "strategies")
 	}
 	clearBtn.OnTapped = func() {
-		out.SetText("")
+		out.clear()
 	}
 
 	refresh := func() {
@@ -379,11 +365,7 @@ func main() {
 		container.NewHBox(startBtn, stopBtn, restartBtn, statusBtn, testBtn, tuneBtn, stratBtn, clearBtn),
 		widget.NewLabel(get().output),
 	)
-	logScroll = container.NewVScroll(out)
-	// Keep the newest line in view from the very first one, before any log is
-	// appended (ScrollToBottom on an unsized container is harmless).
-	logScroll.ScrollToBottom()
-	content := container.NewBorder(top, nil, nil, nil, logScroll)
+	content := container.NewBorder(top, nil, nil, nil, out)
 	w.SetContent(content)
 	w.Resize(fyne.NewSize(820, 560))
 	w.ShowAndRun()
