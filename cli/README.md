@@ -20,6 +20,7 @@ nulldpi <command> [options]
 - `restart` — restart with saved configuration
 - `status` — show running state and client setup hints
 - `test` — test connectivity to blocked sites
+- `tune` — try every strategy and show which work on this network
 - `auto` — try strategies and save the first that works
 - `learn` — remember the best strategy per site
 - `strategies` — list built-in strategies
@@ -29,6 +30,7 @@ nulldpi <command> [options]
 nulldpi start
 nulldpi start --strategy "oob:+sni"
 nulldpi test
+nulldpi tune
 nulldpi auto
 sudo nulldpi start --strategy "fake/tlsrec:-1+sni_end" --fake-ttl 4
 ```

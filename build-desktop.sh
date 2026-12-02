@@ -18,8 +18,12 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=1 \
 
 if command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
   echo "  windows/amd64"
+  # -H windowsgui makes the binary a GUI-subsystem program: launching it from
+  # Explorer (or a shortcut) opens the window alone, with no console window
+  # behind it. The "serve" child the app spawns inherits that, so the proxy runs
+  # without a console. The CLI binary from ./cli is the one to use in a terminal.
   GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc \
-    go build -trimpath -ldflags "-s -w" -o "$DIST/nulldpi-desktop-windows-amd64.exe" ./desktop
+    go build -trimpath -ldflags "-s -w -H windowsgui" -o "$DIST/nulldpi-desktop-windows-amd64.exe" ./desktop
 else
   echo "  (skip windows desktop: x86_64-w64-mingw32-gcc not found)"
 fi

@@ -92,6 +92,7 @@ in `cli/README.md` and `desktop/README.md`.
 ./nulldpi status                # state + client setup hints
 ./nulldpi test                  # test YouTube/Facebook/WhatsApp/Telegram
 ./nulldpi test --domains all    # test all targets (including Instagram and X)
+./nulldpi tune                  # try every strategy and show which work here
 ./nulldpi auto                  # per-host learning, global strategy set to none
 ./nulldpi learn                 # learn a separate strategy per site
 ./nulldpi learn --reset         # clear per-host memory
@@ -176,6 +177,16 @@ NullDPI detects the privilege level at runtime and enables features accordingly:
   test fails pointlessly on a normal run.
 - A learned strategy that needs root is ignored when running without root.
 - `status` shows the `privileges:` line so you know which features are active.
+
+`tune` answers the other question: which strategies work on this network at all.
+Every picker strategy (plus the configured one and anything passed with
+`--strategy`) gets its own temporary proxy and is asked for a real page body from
+each target, in parallel, and the table at the end marks the ones that opened
+something. It also asks `example.com` as a control: if the control opens and the
+targets do not, the link blocks their addresses and no handshake shape will help
+(`--mode packet` or another network is the way forward). Nothing is saved; feed
+the winner to `start --strategy`. The desktop app has the same run behind its
+**Tune** button, and the Android app ships the equivalent tuner.
 
 `learn` tests each domain separately and stores the first strategy that returns the
 **real page body** in `~/.local/state/nulldpi/learned.json`; the proxy checks that
@@ -329,6 +340,10 @@ Packet mode was not tested in this environment (no root and no NFQUEUE libraries
 - User-facing utilities (systemd service, PAC, GUI) are not in phase one.
 - On Windows the code compiles and the proxy works, but `oob` (urgent data) and
   `fake` (raw socket) are unavailable and packet mode is Linux-only.
+- The Windows desktop executable is built as a GUI-subsystem program
+  (`-H windowsgui`), so double-clicking it opens only the window, with no console
+  window behind it. Use `nulldpi-windows-amd64.exe` from `./cli` when you want a
+  terminal.
 
 ---
 

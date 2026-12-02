@@ -34,6 +34,7 @@ Commands:
   restart    Restart with the saved configuration
   status     Show running state and client setup hints
   test       Test connectivity to blocked sites through the proxy
+  tune       Try every strategy on the current network and show which work
   auto       Try strategies and save the first one that works for all targets
   learn      Remember the best strategy per site
   strategies List built-in strategies
@@ -55,6 +56,7 @@ Common options:
 Examples:
   nulldpi start
   nulldpi test
+  nulldpi tune
   nulldpi auto
   nulldpi test --domains all
   nulldpi learn --domains all
@@ -103,6 +105,8 @@ func Run(args []string, stdout, stderr io.Writer) int {
 		err = cmdStatus(rest)
 	case "test":
 		err = cmdTest(rest)
+	case "tune":
+		err = cmdTune(rest)
 	case "auto":
 		err = cmdAuto(rest)
 	case "learn":

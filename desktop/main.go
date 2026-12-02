@@ -36,6 +36,7 @@ type l10n struct {
 	restart    string
 	status     string
 	test       string
+	tune       string
 	strategies string
 	clear      string
 	running    string
@@ -54,6 +55,7 @@ var tr = map[lang]l10n{
 		restart:    "Restart",
 		status:     "Status",
 		test:       "Test",
+		tune:       "Tune strategies",
 		strategies: "Strategies",
 		clear:      "Clear",
 		running:    "running",
@@ -70,6 +72,7 @@ var tr = map[lang]l10n{
 		restart:    "راه‌اندازی مجدد",
 		status:     "وضعیت",
 		test:       "تست",
+		tune:       "بررسی استراتژی‌ها",
 		strategies: "استراتژی‌ها",
 		clear:      "پاک کردن",
 		running:    "در حال اجرا",
@@ -86,6 +89,7 @@ var tr = map[lang]l10n{
 		restart:    "Перезапуск",
 		status:     "Статус",
 		test:       "Тест",
+		tune:       "Подбор стратегий",
 		strategies: "Стратегии",
 		clear:      "Очистить",
 		running:    "запущено",
@@ -102,6 +106,7 @@ var tr = map[lang]l10n{
 		restart:    "Reiniciar",
 		status:     "Estado",
 		test:       "Probar",
+		tune:       "Probar estrategias",
 		strategies: "Estrategias",
 		clear:      "Limpiar",
 		running:    "ejecutándose",
@@ -118,6 +123,7 @@ var tr = map[lang]l10n{
 		restart:    "重启",
 		status:     "状态",
 		test:       "测试",
+		tune:       "测试全部策略",
 		strategies: "策略列表",
 		clear:      "清空",
 		running:    "运行中",
@@ -256,6 +262,7 @@ func main() {
 	restartBtn := widget.NewButton("", nil)
 	statusBtn := widget.NewButton("", nil)
 	testBtn := widget.NewButton("", nil)
+	tuneBtn := widget.NewButton("", nil)
 	stratBtn := widget.NewButton("", nil)
 	clearBtn := widget.NewButton("", nil)
 
@@ -287,6 +294,10 @@ func main() {
 		log("$ test")
 		runCLI("test")
 	}
+	tuneBtn.OnTapped = func() {
+		log("$ tune")
+		runCLI("tune")
+	}
 	stratBtn.OnTapped = func() {
 		log("$ strategies")
 		runCLI("strategies")
@@ -303,6 +314,7 @@ func main() {
 		restartBtn.SetText(s.restart)
 		statusBtn.SetText(s.status)
 		testBtn.SetText(s.test)
+		tuneBtn.SetText(s.tune)
 		stratBtn.SetText(s.strategies)
 		clearBtn.SetText(s.clear)
 		customEntry.SetPlaceHolder(s.custom)
@@ -330,7 +342,7 @@ func main() {
 		container.NewHBox(widget.NewLabel(get().language), langSel),
 		container.NewHBox(widget.NewLabel(get().strategy), strategySelect),
 		customEntry,
-		container.NewHBox(startBtn, stopBtn, restartBtn, statusBtn, testBtn, stratBtn, clearBtn),
+		container.NewHBox(startBtn, stopBtn, restartBtn, statusBtn, testBtn, tuneBtn, stratBtn, clearBtn),
 		widget.NewLabel(get().output),
 	)
 	content := container.NewBorder(top, nil, nil, nil, out)
